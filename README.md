@@ -62,7 +62,7 @@ Add to `~/MagicMirror/config/config.js`:
   position: 'top_left',
   header: 'TV Schedule',
   config: {
-    floppyUrl: 'http://10.0.1.14:8007',
+    floppyUrl: 'http://floppy.local:8007',
     calendarToken: 'abc123def456…',
 
     days: 30,       // optional, default 1. 0 = today only, 1 = today and tomorrow
@@ -122,7 +122,7 @@ npm run preview  # renders a saved feed as text
 `npm run preview` runs the module's real `getDom()` against a `.ics` file and prints the table, which is the quickest way to see what a config change does without a mirror in front of you:
 
 ```sh
-curl -s "http://10.0.1.14:8007/calendar/download/$TOKEN?media_types=tv" -o /tmp/cal.ics
+curl -s "http://floppy.local:8007/calendar/download/$TOKEN?media_types=tv" -o /tmp/cal.ics
 npm run preview -- /tmp/cal.ics 7
 ```
 
