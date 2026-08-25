@@ -6,10 +6,11 @@ A drop-in replacement for [MMM-trakt](https://github.com/nerdspar/MMM-trakt) tha
 
 ```
 Ted Lasso                       S04E04   Today
-The Great British Sewing Bee    S12E07   Today 15:00
+The Great British Sewing Bee    S12E07   Today 3:00 PM
 Re:ZERO -Starting Life in ...   S01E80   Tomorrow
 Silo                            S03E09   Thursday
-Below Deck Mediterranean        S11E13   Monday 20:00
+Below Deck Mediterranean        S11E13   Monday 8:00 PM
+Ted Lasso                       S04E05   September 1
 ```
 
 ## Why it is simpler than MMM-trakt
@@ -30,7 +31,7 @@ UID:8603
 
 There is no episode title in the feed and no JSON calendar endpoint to get one from, so MMM-trakt's `showEpisodeTitle` has no equivalent. Recovering titles would mean matching each event back to your library and querying per season — too much work for a panel that redraws hourly.
 
-**Exact air times, for most rows.** Floppy pads events it has a date but no time for to `11:59:59`, which is about 60% of a typical feed. Those rows show the day alone rather than a made-up time. Rows with a real time show it.
+**Exact air times, for most rows.** Floppy pads events it has a date but no time for to `11:59:59`, which is about 60% of a typical feed. Those rows show the day alone rather than a made-up time. Rows with a real time show it, in 12-hour form — or set `timeFormat: ''` to hide times entirely and get a clean day-only column.
 
 ## Installation
 
@@ -64,16 +65,16 @@ Add to `~/MagicMirror/config/config.js`:
     floppyUrl: 'http://10.0.1.14:8007',
     calendarToken: 'abc123def456…',
 
-    days: 7,        // optional, default 1. 0 = today only, 1 = today and tomorrow
+    days: 30,       // optional, default 1. 0 = today only, 1 = today and tomorrow
     maxItems: 10,   // optional, default 0 (no limit)
 
     // optional — Floppy tracks more than television
     mediaTypes: ['tv', 'season', 'movie', 'anime'],
 
     styling: {
-      moduleSize: 'small',      // xsmall | small | medium | large | xlarge
-      dateFormat: 'D.M',        // beyond a week out — https://momentjs.com/docs/#/displaying/format/
-      timeFormat: 'HH:mm',      // only used where a real air time exists
+      moduleSize: 'medium',     // xsmall | small | medium | large | xlarge
+      dateFormat: 'MMMM D',     // beyond a week out — https://momentjs.com/docs/#/displaying/format/
+      timeFormat: 'h:mm A',     // "" hides air times entirely
       collapseSameDay: true     // several episodes of one show in a day become "3 eps"
     }
   }
@@ -92,6 +93,9 @@ Add to `~/MagicMirror/config/config.js`:
 | `updateInterval` | `3600000` | Release schedules barely move; hourly is plenty. |
 | `initialLoadDelay` | `0` | Stagger the first fetch if several modules start at once. |
 | `debug` | `false` | Logs event counts. Never logs the feed URL — the token is in it. |
+| `styling.moduleSize` | `'small'` | `xsmall` \| `small` \| `medium` \| `large` \| `xlarge`. |
+| `styling.dateFormat` | `'MMMM D'` | Used once an event is more than a week out. |
+| `styling.timeFormat` | `'h:mm A'` | 12-hour. Set to `''` to hide air times, as MMM-trakt's empty `daysUntilFormat` did. |
 | `styling.collapseSameDay` | `true` | Stops a batch drop filling the mirror with near-identical rows. |
 
 The visible window is recomputed every minute from events already in hand, so "Today" stops meaning yesterday at midnight without waiting for the next hourly fetch.

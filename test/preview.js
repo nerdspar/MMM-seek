@@ -29,7 +29,12 @@ const feedPath = process.argv[2] || "/tmp/cal.ics";
 const days = Number(process.argv[3] || 7);
 
 const m = Object.create(defined);
-m.config = { ...defined.defaults, days, styling: { ...defined.defaults.styling } };
+m.config = {
+	...defined.defaults,
+	days,
+	maxItems: Number(process.argv[4] || 0),
+	styling: { ...defined.defaults.styling, ...(process.argv[5] !== undefined ? { timeFormat: process.argv[5] } : {}) }
+};
 m.events = parseIcal(fs.readFileSync(feedPath, "utf8"));
 m.loaded = true;
 m.error = null;

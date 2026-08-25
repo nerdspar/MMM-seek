@@ -104,12 +104,45 @@ check("day labels read Today / Tomorrow / weekday / date", () => {
 	const in3 = moment().startOf("day").add(3, "days");
 	assert.strictEqual(m.dayLabel(in3), in3.format("dddd"));
 	const in20 = moment().startOf("day").add(20, "days");
-	assert.strictEqual(m.dayLabel(in20), in20.format("D.M"));
+	assert.strictEqual(m.dayLabel(in20), in20.format("MMMM D"));
+});
+
+check("default time format is 12-hour, not 24", () => {
+	const m = mod([], {});
+	assert.strictEqual(m.config.styling.timeFormat, "h:mm A");
+	assert.strictEqual(moment("2026-09-01T21:00:00").format(m.config.styling.timeFormat), "9:00 PM");
 });
 
 check("results stay in chronological order", () => {
 	const m = mod([ev("Late",1,1,at(1,20)), ev("Early",1,1,at(0,8)), ev("Middle",1,1,at(0,22))], { days: 2 });
 	assert.strictEqual(titles(m.visibleEvents()), "Early" + " | " + "Middle" + " | " + "Late");
+});
+
+/* getDom needs a DOM; this is the smallest one that satisfies the table calls,
+   so the real render path decides what the time column says. */
+function renderTimes(events, styling) {
+	const el = (tag) => ({
+		tagName: tag, className: "", _text: "", children: [], rows: [],
+		set textContent(v) { this._text = v; }, get textContent() { return this._text; },
+		set innerHTML(v) { this._text = v; }, get innerHTML() { return this._text; },
+		appendChild(c) { this.children.push(c); return c; },
+		insertRow() { const r = el("tr"); r.cells = []; r.insertCell = () => { const c = el("td"); r.cells.push(c); return c; }; this.rows.push(r); return r; }
+	});
+	sandbox.document = { createElement: el };
+	const m = mod(events, { days: 2, styling });
+	m.loaded = true; m.error = null;
+	return m.getDom().children[0].rows.map((r) => r.cells[2].textContent);
+}
+
+check("empty timeFormat hides air times", () => {
+	const events = [ev("Timed", 1, 1, at(0, 21), true)];
+	assert.strictEqual(renderTimes(events, { timeFormat: "" })[0], "Today");
+	assert.strictEqual(renderTimes(events, { timeFormat: "h:mm A" })[0], "Today 9:00 PM");
+});
+
+check("padded dates never show a time, whatever the format", () => {
+	const events = [ev("Padded", 1, 1, at(0, 21), false)];
+	assert.strictEqual(renderTimes(events, { timeFormat: "h:mm A" })[0], "Today");
 });
 
 console.log(failures ? `\n${failures} failing` : "\nall passing");

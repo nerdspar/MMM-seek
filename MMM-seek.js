@@ -37,9 +37,12 @@ Module.register("MMM-seek", {
 
 		styling: {
 			moduleSize: "small",
-			dateFormat: "D.M",
-			timeFormat: "HH:mm",
-			/** Collapse several episodes of one show on one day into "Multiple". */
+			/** Used once an event is more than a week out. */
+			dateFormat: "MMMM D",
+			/** 12-hour by default. Set to "" to hide air times altogether, which is
+			 *  what MMM-trakt's empty daysUntilFormat did. */
+			timeFormat: "h:mm A",
+			/** Collapse several episodes of one show on one day into one row. */
 			collapseSameDay: true
 		}
 	},
@@ -155,7 +158,10 @@ Module.register("MMM-seek", {
 
 			const when = row.insertCell();
 			when.className = "light seekAirtime";
-			when.textContent = e.hasTime
+			/* An empty timeFormat hides times entirely; otherwise a time is shown
+			   only where the feed carries a real one. */
+			const showTime = Boolean(this.config.styling.timeFormat) && e.hasTime;
+			when.textContent = showTime
 				? `${this.dayLabel(at)} ${at.format(this.config.styling.timeFormat)}`
 				: this.dayLabel(at);
 		}
