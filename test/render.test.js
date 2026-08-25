@@ -107,6 +107,19 @@ check("day labels read Today / Tomorrow / weekday / date", () => {
 	assert.strictEqual(m.dayLabel(in20), in20.format("MMMM D"));
 });
 
+check("floppyUrl still works as an alias for serverUrl", () => {
+	const sent = [];
+	const m = mod([], { floppyUrl: "http://old.example", calendarToken: "t" });
+	m.sendSocketNotification = (n, p) => sent.push([n, p]);
+	m.pull();
+	assert.strictEqual(sent[0][1].serverUrl, "http://old.example");
+
+	const m2 = mod([], { serverUrl: "http://new.example", floppyUrl: "http://old.example", calendarToken: "t" });
+	m2.sendSocketNotification = (n, p) => sent.push([n, p]);
+	m2.pull();
+	assert.strictEqual(sent[1][1].serverUrl, "http://new.example", "serverUrl wins when both are set");
+});
+
 check("default time format is 12-hour, not 24", () => {
 	const m = mod([], {});
 	assert.strictEqual(m.config.styling.timeFormat, "h:mm A");

@@ -1,8 +1,12 @@
 # MMM-seek
 
-Upcoming episodes and releases from a self-hosted [Floppy](https://github.com/FuzzyGrim/Yamtrack) instance, for [MagicMirror²](https://github.com/MichMich/MagicMirror/).
+[![MagicMirror²](https://img.shields.io/badge/MagicMirror²-module-1e88e5)](https://magicmirror.builders/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE.md)
+[![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)](package.json)
 
-A drop-in replacement for [MMM-trakt](https://github.com/nerdspar/MMM-trakt) that reads your own server instead of Trakt. Same layout, no cloud account, and nothing to re-authorise.
+A [MagicMirror²](https://magicmirror.builders/) module that shows your upcoming episodes and releases from a self-hosted [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) instance.
+
+If you have been using [MMM-trakt](https://github.com/Kiina/MMM-trakt) and have since moved to self-hosted tracking, this is a drop-in replacement. Same layout and column rhythm — your own server instead of Trakt, and no OAuth to reconnect when it eventually expires.
 
 ```
 Ted Lasso                       S04E04   Today
@@ -13,25 +17,19 @@ Below Deck Mediterranean        S11E13   Monday 8:00 PM
 Ted Lasso                       S04E05   September 1
 ```
 
-## Why it is simpler than MMM-trakt
+## Features
 
-Trakt uses OAuth device pairing, so MMM-trakt has to run a pairing flow, draw a QR code, store a token, refresh it before expiry, and recover when a refresh token dies. Floppy authenticates the calendar feed with a static token in the URL, so **none of that exists here**. The module either has a working token or it says so.
+- **No account, no OAuth.** Yamtrack authenticates its calendar feed with a static token, so there is no pairing flow, no token refresh, and nothing to reconnect at 2am.
+- **No dependencies.** Uses `fetch` (built into Node 18+) and the `moment` MagicMirror already ships, so `npm install` is not part of the setup.
+- **Honest air times.** Yamtrack pads events it has a date but no time for; those rows show the day alone rather than inventing a time. Or hide times entirely with one setting.
+- **Sensible grouping.** When a show drops several episodes at once, they collapse into one row instead of filling the mirror.
+- **Stays correct overnight.** The visible window is recomputed every minute, so "Today" stops meaning yesterday at midnight without waiting for the next fetch.
+- **Keeps your token server-side.** The feed URL contains a credential, so it is built in the node helper and never reaches the browser — not even in debug logs.
 
-It also has **no dependencies**. The feed needs only `fetch` (built into Node 18+) and the `moment` that MagicMirror already provides, so `npm install` is not part of the setup.
+## Requirements
 
-## What it cannot show
-
-**Episode titles.** Floppy's calendar feed carries only the show, season and episode number:
-
-```
-SUMMARY:House of the Dragon Season 3 S3 E6
-DTSTART:20260727T010000Z
-UID:8603
-```
-
-There is no episode title in the feed and no JSON calendar endpoint to get one from, so MMM-trakt's `showEpisodeTitle` has no equivalent. Recovering titles would mean matching each event back to your library and querying per season — too much work for a panel that redraws hourly.
-
-**Exact air times, for most rows.** Floppy pads events it has a date but no time for to `11:59:59`, which is about 60% of a typical feed. Those rows show the day alone rather than a made-up time. Rows with a real time show it, in 12-hour form — or set `timeFormat: ''` to hide times entirely and get a clean day-only column.
+- MagicMirror² running on Node 18 or newer
+- A [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) instance the mirror can reach, and its calendar token
 
 ## Installation
 
@@ -40,17 +38,16 @@ cd ~/MagicMirror/modules
 git clone https://github.com/nerdspar/MMM-seek
 ```
 
-That is the whole installation — there are no dependencies to install.
+That is the whole installation. There is nothing to `npm install`.
 
 ## Getting your calendar token
 
-In Floppy, open **Calendar** and copy the `.ics` feed URL. It looks like:
+1. Open your Yamtrack instance and go to **Calendar**.
+2. Copy the `.ics` feed URL. It looks like `https://yamtrack.example.com/calendar/download/abc123def456…`
+3. The last path segment is your `calendarToken`.
 
-```
-http://floppy.example.com/calendar/download/abc123def456…
-```
-
-The last path segment is your `calendarToken`. **It is a credential** — anyone holding it can read your entire watch schedule — so it is only ever used server-side by this module's `node_helper.js` and never reaches the browser.
+> [!IMPORTANT]
+> That token is a credential — anyone holding it can read your entire watch schedule. Keep it in `config.js` and out of anywhere public. The module only ever uses it server-side.
 
 ## Configuration
 
@@ -58,76 +55,139 @@ Add to `~/MagicMirror/config/config.js`:
 
 ```js
 {
-  module: 'MMM-seek',
-  position: 'top_left',
-  header: 'TV Schedule',
+  module: "MMM-seek",
+  position: "top_left",
+  header: "TV Schedule",
   config: {
-    floppyUrl: 'http://floppy.local:8007',
-    calendarToken: 'abc123def456…',
-
-    days: 30,       // optional, default 1. 0 = today only, 1 = today and tomorrow
-    maxItems: 10,   // optional, default 0 (no limit)
-
-    // optional — Floppy tracks more than television
-    mediaTypes: ['tv', 'season', 'movie', 'anime'],
-
-    styling: {
-      moduleSize: 'medium',     // xsmall | small | medium | large | xlarge
-      dateFormat: 'MMMM D',     // beyond a week out — https://momentjs.com/docs/#/displaying/format/
-      timeFormat: 'h:mm A',     // "" hides air times entirely
-      collapseSameDay: true     // several episodes of one show in a day become "3 eps"
-    }
+    serverUrl: "https://yamtrack.example.com",
+    calendarToken: "abc123def456…",
+    days: 7,
+    maxItems: 10
   }
 }
 ```
 
 ### Options
 
-| Option | Default | Notes |
-|---|---|---|
-| `floppyUrl` | — | **Required.** Floppy's base URL as the mirror can reach it. |
-| `calendarToken` | — | **Required.** The last path segment of the `.ics` feed URL. |
-| `days` | `1` | How far ahead to look. `0` is today only. |
-| `maxItems` | `0` | Rows to draw; `0` means all of them. |
-| `mediaTypes` | `['tv','season','movie','anime']` | Which of Floppy's trackers to include. See the note below. |
-| `updateInterval` | `3600000` | Release schedules barely move; hourly is plenty. |
-| `initialLoadDelay` | `0` | Stagger the first fetch if several modules start at once. |
-| `debug` | `false` | Logs event counts. Never logs the feed URL — the token is in it. |
-| `styling.moduleSize` | `'small'` | `xsmall` \| `small` \| `medium` \| `large` \| `xlarge`. |
-| `styling.dateFormat` | `'MMMM D'` | Used once an event is more than a week out. |
-| `styling.timeFormat` | `'h:mm A'` | 12-hour. Set to `''` to hide air times, as MMM-trakt's empty `daysUntilFormat` did. |
-| `styling.collapseSameDay` | `true` | Stops a batch drop filling the mirror with near-identical rows. |
+| Option | Type | Default | Description |
+|---|---|---|---|
+| `serverUrl` | `string` | — | **Required.** Your Yamtrack base URL, as the mirror can reach it. |
+| `calendarToken` | `string` | — | **Required.** The last path segment of the `.ics` feed URL. |
+| `days` | `number` | `1` | How far ahead to look. `0` is today only, `1` is today and tomorrow. |
+| `maxItems` | `number` | `0` | Maximum rows to draw. `0` means no limit. |
+| `mediaTypes` | `string[]` | `["tv","season","movie","anime"]` | Which trackers to include. See [the note below](#a-note-on-mediatypes). |
+| `updateInterval` | `number` | `3600000` | How often to refetch, in ms. Release schedules barely move; hourly is plenty. |
+| `initialLoadDelay` | `number` | `0` | Delay before the first fetch, in ms. Useful when several modules start at once. |
+| `debug` | `boolean` | `false` | Logs event counts. Never logs the feed URL — your token is in it. |
+| `styling.moduleSize` | `string` | `"small"` | `xsmall`, `small`, `medium`, `large` or `xlarge`. |
+| `styling.dateFormat` | `string` | `"MMMM D"` | Used once an event is more than a week out. [Format reference](https://momentjs.com/docs/#/displaying/format/). |
+| `styling.timeFormat` | `string` | `"h:mm A"` | Air time format. Set to `""` to hide times entirely. |
+| `styling.collapseSameDay` | `boolean` | `true` | Collapse several episodes of one show on one day into a single row. |
 
-The visible window is recomputed every minute from events already in hand, so "Today" stops meaning yesterday at midnight without waiting for the next hourly fetch.
+### Recipes
+
+**A quiet, day-only list** — no clock times, just what is coming:
+
+```js
+config: {
+  serverUrl: "https://yamtrack.example.com",
+  calendarToken: "…",
+  days: 30,
+  maxItems: 10,
+  styling: { moduleSize: "medium", timeFormat: "" }
+}
+```
+
+**Tonight only, in larger type:**
+
+```js
+config: {
+  serverUrl: "https://yamtrack.example.com",
+  calendarToken: "…",
+  days: 0,
+  styling: { moduleSize: "large" }
+}
+```
+
+**A 24-hour clock:**
+
+```js
+styling: { timeFormat: "HH:mm" }
+```
+
+## Things worth knowing
+
+### The feed covers about three months
+
+Yamtrack builds the feed from a fixed window — 30 days back to 90 days ahead — so setting `days` beyond about 90 will not show anything further out. The data simply is not in the feed. Past events are filtered out by the module.
+
+### Episode titles are not available
+
+The feed carries only the show, season and episode number:
+
+```
+SUMMARY:House of the Dragon Season 3 S3 E6
+DTSTART:20260727T010000Z
+UID:8603
+```
+
+There is no episode title in it, and no JSON calendar endpoint to enrich from, so MMM-trakt's `showEpisodeTitle` has no equivalent here. Recovering titles would mean matching every event back to your library and querying it season by season — a lot of work for a panel that redraws once an hour.
+
+### Most rows have no exact air time
+
+Yamtrack pads events it knows the date but not the time for to `11:59:59`. On a typical feed that is around 60% of events. Those rows deliberately show the day alone rather than a time that would be wrong. Set `timeFormat: ""` if you would rather no row showed one.
 
 ### A note on `mediaTypes`
 
-Floppy honours the filter, but not the way the names suggest. Measured against a
-real feed: `tv` and `season` each return the full set, while `anime` returns
-nothing — anime shows arrive under `tv`, matching how Floppy classifies them
-elsewhere. `movie` returns entries only when you have unwatched movies with a
-future release date.
+Stock Yamtrack **ignores query parameters** on the calendar feed and always returns everything, so this option does nothing there and is harmless left at its default.
 
-The default asks for all four, which costs nothing and means a movie you add
-later simply appears. Narrow it only if you want to *exclude* something.
+Some forks add filtering. On those, the behaviour does not quite match what the names suggest: `tv` and `season` each return the full set, `anime` returns nothing (anime is classified as `tv`), and `movie` returns entries only for unwatched movies with a future release date. The default asks for all four so nothing goes silently missing.
+
+## Troubleshooting
+
+| What you see | What it means |
+|---|---|
+| `Calendar feed returned 401` | `calendarToken` is wrong, or was regenerated in Yamtrack. |
+| `Calendar feed returned 404` | `serverUrl` is wrong. The feed lives at `/calendar/download/`. |
+| `Set serverUrl and calendarToken in config.js` | One of the two required options is missing or empty. |
+| `fetch failed` | The mirror cannot reach the server. Check the URL and port, and that the mirror is on a network that can see it. |
+| `Nothing airing` | The feed loaded but holds no events inside your window. Try a larger `days`. |
+| Nothing at all, and no error | The module is still loading. If it persists, set `debug: true` and check the MagicMirror log. |
+
+If your server is on the same network as the mirror, point `serverUrl` at its local address. There is no reason for an hourly poll to travel out to a reverse proxy and back.
 
 ## Development
 
 ```sh
-npm install      # only needed to run the tests
-npm test         # parser and render logic
-npm run preview  # renders a saved feed as text
+npm install   # only needed for the tests
+npm test      # parser and render logic
 ```
 
-`npm run preview` runs the module's real `getDom()` against a `.ics` file and prints the table, which is the quickest way to see what a config change does without a mirror in front of you:
+`npm run preview` runs the module's real `getDom()` against a saved feed and prints the resulting table as text. It is far quicker than restarting the mirror to see what a config change does:
 
 ```sh
-curl -s "http://floppy.local:8007/calendar/download/$TOKEN?media_types=tv" -o /tmp/cal.ics
-npm run preview -- /tmp/cal.ics 7
+curl -s "https://yamtrack.example.com/calendar/download/$TOKEN" -o /tmp/cal.ics
+npm run preview -- /tmp/cal.ics 30 10        # feed, days, maxItems
+npm run preview -- /tmp/cal.ics 30 10 ""     # …and hide air times
 ```
 
-The parser in `ical.js` is a port of the one in [Seek](https://github.com/nerdspar/seek), so the mirror and the app read the feed identically. Its two non-obvious rules — undoing RFC 5545 escaping, and treating `11:59:59` as "no time known" — were each found by a real mismatch against a 163-event feed. If you change one, change it in both.
+The iCal parser has two rules that look arbitrary but are not. Each came from a real mismatch against a live feed:
+
+- **RFC 5545 escaping is undone.** Commas arrive escaped, so `Life\, Larry and the Pursuit of Unhappiness` would otherwise render with a stray backslash.
+- **`11:59:59` means "no time known".** Treating it as an air time would be wrong for the majority of a typical feed.
+
+Both are covered by tests. If you change one, keep its test in step.
+
+## Contributing
+
+Issues and pull requests are welcome. Please run `npm test` before opening a PR, and add a test for anything that changes how the feed is parsed or how rows are chosen.
+
+## Acknowledgements
+
+- [MMM-trakt](https://github.com/Kiina/MMM-trakt) by Kiina, whose layout this follows so the two can be swapped without the mirror looking different.
+- [Yamtrack](https://github.com/FuzzyGrim/Yamtrack) by FuzzyGrim, which does the actual tracking.
+- The iCal parser is shared with [Seek](https://github.com/nerdspar/seek), a PWA front-end for the same data.
 
 ## Licence
 
-MIT
+[MIT](LICENSE.md)

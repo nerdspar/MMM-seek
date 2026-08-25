@@ -1,25 +1,27 @@
 /* global Module, Log, moment, config */
 
 /**
- * MMM-seek — upcoming episodes and releases from a self-hosted Floppy instance.
+ * MMM-seek — upcoming episodes and releases from a self-hosted Yamtrack.
  *
  * Shaped after MMM-trakt, which this replaces. Two differences are worth knowing
  * before comparing them side by side:
  *
- *   • No episode titles. Floppy's calendar feed carries only the show, season
+ *   • No episode titles. The calendar feed carries only the show, season
  *     and episode number, so there is nothing to print. MMM-trakt had them
  *     because Trakt's API returned them; there is no equivalent here.
  *
  *   • Air times are shown only when real. Roughly 60% of the feed has a date but
- *     no time, which Floppy pads to 11:59:59 — printing that as an air time
+ *     no time, which Yamtrack pads to 11:59:59 — printing that as an air time
  *     would be wrong far more often than right, so those rows show the day only.
  */
 
 Module.register("MMM-seek", {
 	defaults: {
-		/** Floppy's base URL as this mirror can reach it. */
+		/** Yamtrack's base URL as this mirror can reach it. */
+		serverUrl: "",
+		/** Accepted as an alias for serverUrl. Earlier versions used this name. */
 		floppyUrl: "",
-		/** Floppy → Calendar → the token in the .ics feed URL. */
+		/** Yamtrack → Calendar → the token in the .ics feed URL. */
 		calendarToken: "",
 
 		/** Release schedules barely move; hourly is plenty. */
@@ -172,7 +174,9 @@ Module.register("MMM-seek", {
 
 	pull() {
 		this.sendSocketNotification("SEEK_PULL", {
-			floppyUrl: this.config.floppyUrl,
+			// floppyUrl was the original name; keep it working rather than break
+			// anyone's config over a rename.
+			serverUrl: this.config.serverUrl || this.config.floppyUrl,
 			calendarToken: this.config.calendarToken,
 			mediaTypes: this.config.mediaTypes,
 			debug: this.config.debug

@@ -1,7 +1,7 @@
 {
   "name": "MMM-seek",
   "version": "1.0.0",
-  "description": "Upcoming episodes and releases from a self-hosted Floppy instance, for MagicMirror\u00b2.",
+  "description": "Upcoming episodes and releases from a self-hosted Yamtrack instance, for MagicMirror\u00b2. A drop-in replacement for MMM-trakt.",
   "main": "MMM-seek.js",
   "scripts": {
     "test": "node test/parse.test.js && node test/render.test.js",
@@ -17,5 +17,14 @@
   "comment": "No dependencies on purpose: the feed needs only global fetch (Node 18+) and MagicMirror's own moment.",
   "devDependencies": {
     "moment": "^2.30.1"
-  }
+  },
+  "keywords": [
+    "magicmirror",
+    "magicmirror2",
+    "module",
+    "yamtrack",
+    "tv",
+    "calendar",
+    "self-hosted"
+  ]
 }

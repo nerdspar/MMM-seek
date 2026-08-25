@@ -1,13 +1,13 @@
 /* eslint-disable no-console */
 
 /**
- * Fetches Floppy's calendar feed and hands the frontend plain events.
+ * Fetches Yamtrack's calendar feed and hands the frontend plain events.
  *
  * Everything credential-shaped stays on this side: the calendar token sits in
  * the feed URL, so that URL is built here and never sent to the browser. The
  * frontend only ever receives parsed events.
  *
- * Deliberately no OAuth. Floppy authenticates the feed with a static token in
+ * Deliberately no OAuth. Yamtrack authenticates the feed with a static token in
  * the path, so none of MMM-trakt's device-code flow, token refresh, expiry
  * tracking or QR pairing has an equivalent here — the module either has a
  * working token or it does not.
@@ -36,12 +36,12 @@ module.exports = NodeHelper.create({
 	},
 
 	async fetchFeed(config) {
-		const base = String(config.floppyUrl || "").replace(/\/+$/, "");
+		const base = String(config.serverUrl || "").replace(/\/+$/, "");
 		const token = String(config.calendarToken || "");
 
 		if (!base || !token) {
 			this.sendSocketNotification("SEEK_ERROR", {
-				message: "Set floppyUrl and calendarToken in config.js"
+				message: "Set serverUrl and calendarToken in config.js"
 			});
 			return;
 		}
@@ -61,9 +61,9 @@ module.exports = NodeHelper.create({
 			// path gives 404. Naming which one points at the right setting.
 			const hint =
 				res.status === 401
-					? " — calendarToken is wrong or was regenerated in Floppy"
+					? " — calendarToken is wrong or was regenerated in Yamtrack"
 					: res.status === 404
-						? " — floppyUrl looks wrong; the feed lives at /calendar/download/"
+						? " — serverUrl looks wrong; the feed lives at /calendar/download/"
 						: "";
 			throw new Error(`Calendar feed returned ${res.status}${hint}`);
 		}
