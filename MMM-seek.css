@@ -1,0 +1,20 @@
+/* Column rhythm matches MMM-trakt so the two look identical on a mirror that
+   swaps one for the other. */
+
+.seekEpisode {
+  padding-left: 6px;
+  padding-right: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.seekAirtime {
+  padding-left: 6px;
+  white-space: nowrap;
+}
+
+.seekShowTitle {
+  max-width: 18em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

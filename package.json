@@ -1,0 +1,21 @@
+{
+  "name": "MMM-seek",
+  "version": "1.0.0",
+  "description": "Upcoming episodes and releases from a self-hosted Floppy instance, for MagicMirror\u00b2.",
+  "main": "MMM-seek.js",
+  "scripts": {
+    "test": "node test/parse.test.js && node test/render.test.js",
+    "preview": "node test/preview.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nerdspar/MMM-seek.git"
+  },
+  "author": "nerdspar",
+  "license": "MIT",
+  "homepage": "https://github.com/nerdspar/MMM-seek#readme",
+  "comment": "No dependencies on purpose: the feed needs only global fetch (Node 18+) and MagicMirror's own moment.",
+  "devDependencies": {
+    "moment": "^2.30.1"
+  }
+}
