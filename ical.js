@@ -38,7 +38,9 @@ function unfold(text) {
 }
 
 /**
- * `20260727T010000Z` to an ISO instant. Also accepts a date-only `20260727`.
+ * `20260727T010000Z` to an ISO instant. Also accepts a date-only `20260727`
+ * (`DTSTART;VALUE=DATE:`), which is anchored at midday UTC so it lands on the
+ * same local day wherever the mirror is.
  *
  * Returns `hasTime: false` when the feed has a date but no real air time, which
  * the renderer uses to show a day without inventing a clock time.
@@ -62,7 +64,10 @@ function parseIcalDate(raw) {
 	const dateOnly = v.match(/^(\d{4})(\d{2})(\d{2})$/);
 	if (dateOnly) {
 		const [, y, mo, d] = dateOnly;
-		const parsed = new Date(`${y}-${mo}-${d}T00:00:00Z`);
+		// A date, not an instant: anchor it at midday UTC so it reads as the same
+		// calendar day everywhere from UTC−11 to UTC+11. (Midnight UTC is the
+		// evening before in the Americas — every all-day episode showed a day early.)
+		const parsed = new Date(`${y}-${mo}-${d}T12:00:00Z`);
 		if (Number.isNaN(parsed.getTime())) return null;
 		return { iso: parsed.toISOString(), hasTime: false };
 	}

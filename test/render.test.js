@@ -2,12 +2,15 @@
    loading MMM-seek.js against stand-in globals and calling its methods directly.
    MagicMirror supplies moment and Module at runtime; here they are faked so the
    same code under test runs in plain Node. */
+/* West of UTC, so day boundaries actually differ from UTC ones. */
+process.env.TZ = "America/New_York";
 const assert = require("node:assert");
 const path = require("node:path");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
 const moment = require("moment");
+const { parseIcal } = require("../ical");
 
 /* Arrays built inside the vm context carry that context's Array prototype, so
    deepStrictEqual rejects them on identity even when the values match. Compare
@@ -156,6 +159,20 @@ check("empty timeFormat hides air times", () => {
 check("padded dates never show a time, whatever the format", () => {
 	const events = [ev("Padded", 1, 1, at(0, 21), false)];
 	assert.strictEqual(renderTimes(events, { timeFormat: "h:mm A" })[0], "Today");
+});
+
+check("an all-day episode is labelled by its own date, not the day before", () => {
+	const allDay = "BEGIN:VEVENT\r\nSUMMARY:Lanterns S1 E8\r\nDTSTART;VALUE=DATE:20261004\r\nUID:5\r\nEND:VEVENT\r\n";
+	const events = parseIcal("BEGIN:VCALENDAR\r\n" + allDay + "END:VCALENDAR\r\n");
+	const realNow = moment.now;
+	try {
+		moment.now = () => new Date("2026-10-03T10:00:00-04:00").getTime(); // Sat 10 AM New York
+		assert.strictEqual(renderTimes(events, { timeFormat: "h:mm A" })[0], "Tomorrow");
+		moment.now = () => new Date("2026-10-04T10:00:00-04:00").getTime(); // Sun 10 AM New York
+		assert.strictEqual(renderTimes(events, { timeFormat: "h:mm A" })[0], "Today");
+	} finally {
+		moment.now = realNow;
+	}
 });
 
 console.log(failures ? `\n${failures} failing` : "\nall passing");

@@ -1,5 +1,9 @@
 /* Parser checks. Run with `npm test`. No framework: this has one job. */
+/* West of UTC, or the date-only bug is invisible: midnight UTC is still the
+   same day in London. Set before anything touches a Date. */
+process.env.TZ = "America/New_York";
 const assert = require("node:assert");
+const moment = require("moment");
 const { parseIcal, parseSummary } = require("../ical");
 
 let failures = 0;
@@ -72,6 +76,20 @@ check("tolerates DTSTART property parameters", () => {
 	const [e] = parseIcal("BEGIN:VCALENDAR\r\n" + withParam + "END:VCALENDAR\r\n");
 	assert.strictEqual(e.hasTime, false);
 	assert.ok(e.start.startsWith("2026-07-27"));
+});
+
+check("a date-only start stays on its own day west of UTC", () => {
+	// Lanterns S1E8 airs Sunday Oct 4; it was showing as "Today" on Saturday.
+	const allDay = "BEGIN:VEVENT\r\nSUMMARY:Lanterns S1 E8\r\nDTSTART;VALUE=DATE:20261004\r\nUID:5\r\nEND:VEVENT\r\n";
+	const [e] = parseIcal("BEGIN:VCALENDAR\r\n" + allDay + "END:VCALENDAR\r\n");
+	assert.strictEqual(moment(e.start).format("YYYY-MM-DD"), "2026-10-04");
+	assert.strictEqual(e.hasTime, false);
+});
+
+check("a timed start is still the exact instant", () => {
+	const [e] = parseIcal(feed(event("Late Show S1 E1", "20261005T010000Z", "6")));
+	assert.strictEqual(e.start, "2026-10-05T01:00:00.000Z");
+	assert.strictEqual(e.hasTime, true);
 });
 
 console.log(failures ? `\n${failures} failing` : "\nall passing");
