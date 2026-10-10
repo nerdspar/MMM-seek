@@ -1,28 +1,16 @@
 /* global Module, Log, moment, config */
 
 /**
- * MMM-seek — upcoming episodes and releases from a self-hosted Yamtrack.
+ * MMM-seek — upcoming episodes and releases from Seek.
  *
- * Shaped after MMM-trakt, which this replaces. Two differences are worth knowing
- * before comparing them side by side:
- *
- *   • No episode titles. The calendar feed carries only the show, season
- *     and episode number, so there is nothing to print. MMM-trakt had them
- *     because Trakt's API returned them; there is no equivalent here.
- *
- *   • Air times are shown only when real. Roughly 60% of the feed has a date but
- *     no time, which Yamtrack pads to 11:59:59 — printing that as an air time
- *     would be wrong far more often than right, so those rows show the day only.
+ * Shaped after MMM-trakt, which this replaces. Air times are shown only when
+ * real: a streaming drop has a date but no time, and those rows show the day.
  */
 
 Module.register("MMM-seek", {
 	defaults: {
-		/** Yamtrack's base URL as this mirror can reach it. */
-		serverUrl: "",
-		/** Accepted as an alias for serverUrl. Earlier versions used this name. */
-		floppyUrl: "",
-		/** Yamtrack → Calendar → the token in the .ics feed URL. */
-		calendarToken: "",
+		/** Seek → Settings → Your accounts → Upcoming feed. Private: it's the credential. */
+		feedUrl: "",
 
 		/** Release schedules barely move; hourly is plenty. */
 		updateInterval: 60 * 60 * 1000,
@@ -32,8 +20,8 @@ Module.register("MMM-seek", {
 		days: 1,
 		/** Cap the rows drawn. 0 or omitted means no cap. */
 		maxItems: 0,
-		/** Floppy tracks more than television; ask for what you want to see. */
-		mediaTypes: ["tv", "season", "movie", "anime"],
+		/** "tv" for episodes, "movie" for film releases. */
+		mediaTypes: ["tv", "movie"],
 
 		debug: false,
 
@@ -174,8 +162,8 @@ Module.register("MMM-seek", {
 
 	pull() {
 		this.sendSocketNotification("SEEK_PULL", {
-			// floppyUrl was the original name; keep it working rather than break
-			// anyone's config over a rename.
+			feedUrl: this.config.feedUrl,
+			// Only so an old Floppy-era config gets told what to change.
 			serverUrl: this.config.serverUrl || this.config.floppyUrl,
 			calendarToken: this.config.calendarToken,
 			mediaTypes: this.config.mediaTypes,

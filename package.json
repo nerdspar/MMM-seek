@@ -1,10 +1,10 @@
 {
   "name": "MMM-seek",
   "version": "1.0.0",
-  "description": "Upcoming episodes and releases from a self-hosted Yamtrack instance, for MagicMirror\u00b2. A drop-in replacement for MMM-trakt.",
+  "description": "Upcoming episodes and releases from Seek, for MagicMirror². A drop-in replacement for MMM-trakt.",
   "main": "MMM-seek.js",
   "scripts": {
-    "test": "node test/parse.test.js && node test/render.test.js",
+    "test": "node test/feed.test.js && node test/render.test.js",
     "preview": "node test/preview.js"
   },
   "repository": {
@@ -22,9 +22,9 @@
     "magicmirror",
     "magicmirror2",
     "module",
-    "yamtrack",
     "tv",
     "calendar",
-    "self-hosted"
+    "self-hosted",
+    "seek"
   ]
 }

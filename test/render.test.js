@@ -10,7 +10,6 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const moment = require("moment");
-const { parseIcal } = require("../ical");
 
 /* Arrays built inside the vm context carry that context's Array prototype, so
    deepStrictEqual rejects them on identity even when the values match. Compare
@@ -110,17 +109,13 @@ check("day labels read Today / Tomorrow / weekday / date", () => {
 	assert.strictEqual(m.dayLabel(in20), in20.format("MMMM D"));
 });
 
-check("floppyUrl still works as an alias for serverUrl", () => {
+check("pull sends the feed URL to the helper", () => {
 	const sent = [];
-	const m = mod([], { floppyUrl: "http://old.example", calendarToken: "t" });
+	const m = mod([], { feedUrl: "https://seek.example/feed/tok/upcoming.json" });
 	m.sendSocketNotification = (n, p) => sent.push([n, p]);
 	m.pull();
-	assert.strictEqual(sent[0][1].serverUrl, "http://old.example");
-
-	const m2 = mod([], { serverUrl: "http://new.example", floppyUrl: "http://old.example", calendarToken: "t" });
-	m2.sendSocketNotification = (n, p) => sent.push([n, p]);
-	m2.pull();
-	assert.strictEqual(sent[1][1].serverUrl, "http://new.example", "serverUrl wins when both are set");
+	assert.strictEqual(sent[0][0], "SEEK_PULL");
+	assert.strictEqual(sent[0][1].feedUrl, "https://seek.example/feed/tok/upcoming.json");
 });
 
 check("default time format is 12-hour, not 24", () => {
@@ -162,8 +157,8 @@ check("padded dates never show a time, whatever the format", () => {
 });
 
 check("an all-day episode is labelled by its own date, not the day before", () => {
-	const allDay = "BEGIN:VEVENT\r\nSUMMARY:Lanterns S1 E8\r\nDTSTART;VALUE=DATE:20261004\r\nUID:5\r\nEND:VEVENT\r\n";
-	const events = parseIcal("BEGIN:VCALENDAR\r\n" + allDay + "END:VCALENDAR\r\n");
+	// As Seek's feed gives a date with no time: midday UTC, hasTime false.
+	const events = [ev("Lanterns", 1, 8, "2026-10-04T12:00:00.000Z", false)];
 	const realNow = moment.now;
 	try {
 		moment.now = () => new Date("2026-10-03T10:00:00-04:00").getTime(); // Sat 10 AM New York
